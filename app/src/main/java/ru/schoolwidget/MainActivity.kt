@@ -113,6 +113,11 @@ class MainActivity : Activity() {
             text = "Сохранить и обновить виджет"; isAllCaps = false
             setOnClickListener { save() }
         })
+        root.addView(label("Если виджет не обновляется сам — разрешите приложению работать в фоне:"))
+        root.addView(Button(this).apply {
+            text = "Разрешить работу в фоне"; isAllCaps = false
+            setOnClickListener { allowBackground() }
+        })
         status = label("", 13f, 0xFF5EEAD4.toInt())
         root.addView(status)
         root.addView(label("Чтобы добавить виджет: долгое нажатие на рабочем столе → Виджеты → «Расписание».", 12f))
@@ -128,6 +133,22 @@ class MainActivity : Activity() {
                 if (col == accent) setStroke(dp(3), Color.WHITE)
             }
         }
+    }
+
+    private fun allowBackground() {
+        try {
+            val pm = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+            if (!pm.isIgnoringBatteryOptimizations(packageName)) {
+                startActivity(
+                    Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                        .setData(android.net.Uri.parse("package:$packageName"))
+                )
+            }
+        } catch (e: Exception) {
+            startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                .setData(android.net.Uri.parse("package:$packageName")))
+        }
+        toast("Ещё: Настройки → Батарея → Запуск приложений → Расписание → «Вручную», включить всё")
     }
 
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()

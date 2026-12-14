@@ -71,8 +71,17 @@ class ScheduleWidget : AppWidgetProvider() {
             }
 
             val at = ScheduleParser.nextUpdateMillis(now, info)
-            ctx.getSystemService(AlarmManager::class.java)
-                .setAndAllowWhileIdle(AlarmManager.RTC, at, tickIntent(ctx))
+            val am = ctx.getSystemService(AlarmManager::class.java)
+            val pi = tickIntent(ctx)
+            try {
+                if (android.os.Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+                } else {
+                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+                }
+            } catch (e: SecurityException) {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            }
         }
 
         private fun sizePx(ctx: Context, mgr: AppWidgetManager, id: Int): Pair<Int, Int> {
